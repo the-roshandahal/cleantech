@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Assign Members - {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">Assign Members to {{ project.name }}</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Select Date</label>
+                        <div class="border rounded p-3 bg-light">
+                            {% for date in assigned_dates %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="selected_date" 
+                                       value="{{ date }}" id="date-{{ date }}" 
+                                       {% if forloop.first %}checked{% endif %}>
+                                <label class="form-check-label" for="date-{{ date }}">
+                                    {{ date }}
+                                    {% if date == today|date:'Y-m-d' %}(Today){% endif %}
+                                </label>
+                            </div>
+                            {% empty %}
+                            <p class="text-muted">No dates available for this project.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="id_members" class="form-label">Select Members</label>
+                        {{ form.members }}
+                        <div class="form-text">Hold Ctrl/Cmd to select multiple members</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">Assign Members to Selected Date</button>
+                        <a href="{% url 'project_detail' project.id %}" class="btn btn-secondary">Back to Project</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const membersSelect = document.getElementById('id_members');
+    const form = document.querySelector('form');
+    
+    // Form validation
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const selectedMembers = membersSelect ? Array.from(membersSelect.selectedOptions).length : 0;
+            
+            if (selectedMembers === 0) {
+                alert('Please select at least one member.');
+                e.preventDefault();
+                return false;
+            }
+            
+            return true;
+        });
+    }
+});
+</script>
+{% endblock %}

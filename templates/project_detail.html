@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ project.name }} - Details{% endblock %}
+
+{% block content %}
+<!-- Debug Info (remove this in production) -->
+<div class="alert alert-info d-none">  <!-- Add d-none to hide it, remove to see debug info -->
+    <small>
+        <strong>Debug Info:</strong><br>
+        Today: {{ today }}<br>
+        Project Dates: {{ assigned_dates_list }}<br>
+        Is Assigned Today: {{ is_assigned_today }}<br>
+        Today in project dates: {{ today|date:'Y-m-d' }} in {{ assigned_dates_list }}
+    </small>
+</div>
+<style>
+.timeline-day {
+    border-left: 2px solid #e9ecef;
+    padding-left: 1rem;
+    margin-left: 0.5rem;
+}
+
+.timeline-item {
+    position: relative;
+    padding: 0.5rem 0;
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -0.5rem;
+    top: 0.75rem;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6c757d;
+    border: 2px solid white;
+}
+
+.summary-card {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.stat-number {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+</style>
+
+<div class="container-fluid">
+    <!-- Project Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="h4 mb-1 text-dark">{{ project.name }}</h2>
+            {% if project.description %}
+            <p class="text-muted mb-0">{{ project.description }}</p>
+            {% endif %}
+        </div>
+        <a href="{% url 'supervisor_dashboard' %}" class="btn btn-outline-secondary btn-sm">← Back</a>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="summary-card {% if is_assigned_today %}border-success{% endif %}">
+                <div class="stat-number {% if is_assigned_today %}text-success{% else %}text-dark{% endif %}">
+                    {% if is_assigned_today %}Active{% else %}Inactive{% endif %}
+                </div>
+                <div class="stat-label">Status</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="summary-card">
+                <div class="stat-number text-dark">{{ summary_stats.total_actions }}</div>
+                <div class="stat-label">Actions</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="summary-card">
+                <div class="stat-number text-dark">{{ summary_stats.total_hours }}</div>
+                <div class="stat-label">Hours</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="summary-card">
+                <div class="stat-number text-dark">{{ summary_stats.unique_members_count }}</div>
+                <div class="stat-label">Members</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="d-flex gap-2 mb-4">
+        <a href="{% url 'assign_members' project.id %}" class="btn btn-outline-primary btn-sm">
+            Assign Members
+        </a>
+        {% if is_assigned_today %}
+            <a href="{% url 'record_action' project.id %}" class="btn btn-primary btn-sm">
+                Record Action
+            </a>
+        {% else %}
+            <button class="btn btn-outline-secondary btn-sm" disabled>
+                Record Action
+            </button>
+        {% endif %}
+    </div>
+
+    <div class="row">
+        <!-- Team & Dates Overview -->
+        <div class="col-md-4 mb-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title mb-3 text-dark">Team & Schedule</h6>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-2">Team</small>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% if summary_stats.unique_members %}
+                                {% for member in summary_stats.unique_members %}
+                                    <span class="badge bg-light text-dark border">{{ member }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted small">No members</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div>
+                        <small class="text-muted d-block mb-2">Dates</small>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% if assignments %}
+                                {% for assignment in assignments %}
+                                    <span class="badge bg-light text-dark border">{{ assignment.date }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted small">No dates</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Project Timeline -->
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title mb-3 text-dark">Timeline</h6>
+                    
+                    {% if actions_by_date %}
+                        {% for date, date_actions in actions_by_date.items %}
+                        <div class="timeline-day mb-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <small class="text-dark fw-medium">{{ date }}</small>
+                                {% if date == today|date:'Y-m-d' %}
+                                    <span class="badge bg-success ms-2">Today</span>
+                                {% endif %}
+                            </div>
+
+                            <!-- Team for this date -->
+                            <div class="mb-2">
+                                <small class="text-muted">
+                                    {% for assignment in assignments %}
+                                        {% if assignment.date|date:'Y-m-d' == date %}
+                                            {% for member in assignment.members.all %}
+                                                <span class="badge bg-light text-dark border me-1">{{ member.name }}</span>
+                                            {% endfor %}
+                                        {% endif %}
+                                    {% endfor %}
+                                </small>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="timeline-actions">
+                                {% for action in date_actions %}
+                                <div class="timeline-item">
+                                    <div class="d-flex align-items-start">
+                                        <small class="text-dark me-3" style="min-width: 60px;">
+                                            {{ action.timestamp|time:"H:i" }}
+                                        </small>
+                                        <div class="flex-grow-1">
+                                            <span class="badge {% if action.action_type == 'start_shift' %}bg-success{% elif action.action_type == 'end_shift' %}bg-danger{% else %}bg-secondary{% endif %} me-2">
+                                                {{ action.get_action_type_display }}
+                                            </span>
+                                            {% if action.notes %}
+                                            <div class="mt-1">
+                                                <small class="text-dark">{{ action.notes }}</small>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Daily Summary -->
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    {{ date_actions|length }} actions
+                                    {% if date_actions|length >= 2 %}
+                                        • Multiple shifts
+                                    {% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <p class="text-muted mb-2">No actions recorded</p>
+                            {% if is_assigned_today %}
+                                <a href="{% url 'record_action' project.id %}" class="btn btn-primary btn-sm">Start</a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

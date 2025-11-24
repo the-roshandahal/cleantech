@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <h1>CleanTech</h1>
+                <p class="lead">Project Management System</p>
+                
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'login' %}" class="btn btn-primary btn-lg">Supervisor Login</a>
+                {% elif user.supervisor %}
+                    <div class="alert alert-success">
+                        <h4>Welcome, Supervisor {{ user.get_full_name }}!</h4>
+                        <a href="{% url 'supervisor_dashboard' %}" class="btn btn-success">Go to Dashboard</a>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <h4>Welcome, {{ user.get_full_name }}!</h4>
+                        <p>Only supervisors can access the dashboard.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

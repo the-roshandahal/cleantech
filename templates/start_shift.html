@@ -1,0 +1,41 @@
+{% extends "cleaning/base.html" %}
+{% block content %}
+
+<h2>Start New Shift</h2>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div class="mb-3">
+        <label class="form-label">Station</label>
+        <select class="form-select" name="station" required>
+            <option value="">Select Station</option>
+            {% for s in stations %}
+                <option value="{{ s.id }}">{{ s.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Supervisor</label>
+        <select class="form-select" name="supervisor" required>
+            <option value="">Select Supervisor</option>
+            {% for sup in supervisors %}
+                <option value="{{ sup.id }}">{{ sup.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Staff Members</label>
+        <select class="form-select" multiple name="staff" size="10">
+            {% for m in staff_members %}
+                <option value="{{ m.id }}">{{ m.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <button class="btn btn-primary">Start Shift</button>
+</form>
+
+{% endblock %}

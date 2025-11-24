@@ -1,0 +1,81 @@
+<!-- templates/shift_detail.html -->
+{% extends "base.html" %}
+{% block title %}Shift Details{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Shift Details</h2>
+
+<div class="card p-4 shadow-sm mb-4">
+
+    <h5>Supervisor: {{ shift.supervisor.name }}</h5>
+    <h5>Station: {{ shift.station.name }}</h5>
+    <p>Shift Started: {{ shift.start_time }}</p>
+
+    <hr>
+
+    <div class="d-grid gap-3 my-3">
+
+        {% if not shift.left_warehouse %}
+        <a href="{% url 'action' shift.id 'leave' %}" class="btn btn-primary">
+            Leave Warehouse
+        </a>
+        {% endif %}
+
+        {% if shift.left_warehouse and not shift.arrived_station %}
+        <a href="{% url 'action' shift.id 'arrive' %}" class="btn btn-primary">
+            Arrived Station
+        </a>
+        {% endif %}
+
+        {% if not shift.break_start %}
+        <a href="{% url 'action' shift.id 'start_break' %}" class="btn btn-warning">
+            Start Break
+        </a>
+        {% endif %}
+
+        {% if shift.break_start and not shift.break_end %}
+        <a href="{% url 'action' shift.id 'end_break' %}" class="btn btn-warning">
+            End Break
+        </a>
+        {% endif %}
+
+        {% if not shift.end_time %}
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#finishModal">
+            Finish Shift
+        </button>
+        {% endif %}
+
+        {% if shift.end_time and not shift.returned_warehouse %}
+        <a href="{% url 'action' shift.id 'return' %}" class="btn btn-info">
+            Returned Warehouse
+        </a>
+        {% endif %}
+
+    </div>
+
+</div>
+
+
+<!-- Finish shift modal -->
+<div class="modal fade" id="finishModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form method="POST" action="{% url 'action' shift.id 'finish' %}" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h5 class="modal-title">Finish Shift</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <textarea name="notes" class="form-control" rows="4" placeholder="Notes (optional)"></textarea>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-success">Finish</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

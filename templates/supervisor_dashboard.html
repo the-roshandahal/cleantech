@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}Supervisor Dashboard{% endblock %}
+
+{% block content %}
+<style>
+.summary-card {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+}
+
+.stat-number {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.project-item {
+    border: 1px solid #e9ecef;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    transition: all 0.2s;
+}
+
+.project-item:hover {
+    border-color: #0d6efd;
+    text-decoration: none;
+}
+
+.project-item.today {
+    border-left: 4px solid #198754;
+}
+</style>
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="h4 mb-1 text-dark">Dashboard</h2>
+            <small class="text-muted">Welcome, {{ user.get_full_name }}</small>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-4">
+            <div class="summary-card">
+                <div class="stat-number text-dark">{{ projects_count }}</div>
+                <div class="stat-label">Projects</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="summary-card">
+                <div class="stat-number text-dark">{{ members_count }}</div>
+                <div class="stat-label">Members</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="summary-card">
+                <div class="stat-number text-dark">{{ todays_projects|length }}</div>
+                <div class="stat-label">Today</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="d-flex gap-2 mb-4">
+        <a href="{% url 'add_project' %}" class="btn btn-primary btn-sm flex-fill">
+            New Project
+        </a>
+        <a href="{% url 'add_member' %}" class="btn btn-outline-primary btn-sm flex-fill">
+            Add Member
+        </a>
+    </div>
+
+    <!-- Today's Projects -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h6 class="card-title mb-3 text-dark">
+                Today's Projects
+                <small class="text-muted">• {{ today }}</small>
+            </h6>
+            
+            {% if todays_projects %}
+                {% for project in todays_projects %}
+                <a href="{% url 'project_detail' project.id %}" class="project-item today d-block text-dark">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <div class="fw-medium mb-1">{{ project.name }}</div>
+                            {% if project.description %}
+                            <small class="text-muted">{{ project.description|truncatewords:8 }}</small>
+                            {% endif %}
+                        </div>
+                        <span class="badge bg-success ms-2">Active</span>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted mb-2">No projects today</p>
+                    <a href="{% url 'add_project' %}" class="btn btn-primary btn-sm">Create Project</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- All Projects -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <h6 class="card-title mb-3 text-dark">All Projects</h6>
+            
+            {% if projects %}
+                {% for project in projects %}
+                <a href="{% url 'project_detail' project.id %}" class="project-item d-block text-dark {% if project in todays_projects %}today{% endif %}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <div class="fw-medium mb-1">{{ project.name }}</div>
+                            {% if project.description %}
+                            <small class="text-muted d-block mb-1">{{ project.description|truncatewords:6 }}</small>
+                            {% endif %}
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for date in project.assigned_dates|slice:":2" %}
+                                    <small class="badge bg-light text-dark border">{{ date }}</small>
+                                {% endfor %}
+                                {% if project.assigned_dates|length > 2 %}
+                                    <small class="badge bg-light text-dark border">+{{ project.assigned_dates|length|add:"-2" }}</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <span class="badge {% if project in todays_projects %}bg-success{% else %}bg-secondary{% endif %} ms-2">
+                            {% if project in todays_projects %}Today{% else %}View{% endif %}
+                        </span>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-3">
+                    <p class="text-muted mb-2">No projects yet</p>
+                    <a href="{% url 'add_project' %}" class="btn btn-primary btn-sm">Create First Project</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

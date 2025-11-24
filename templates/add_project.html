@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Project{% endblock %}
+
+{% block content %}
+<style>
+.calendar-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.calendar-row {
+    display: flex;
+    gap: 1px;
+}
+
+.calendar-cell {
+    flex: 1;
+    aspect-ratio: 1;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background-color: white;
+    transition: all 0.2s ease;
+    position: relative;
+    min-height: 40px;
+}
+
+.calendar-cell.selected {
+    background-color: #0d6efd;
+    color: white;
+    border-color: #0a58ca;
+}
+
+.calendar-cell.today {
+    border-color: #198754;
+}
+
+.calendar-cell.past-date {
+    background-color: #f8f9fa;
+    color: #6c757d;
+    cursor: not-allowed;
+}
+
+.calendar-cell.empty {
+    background-color: transparent;
+    cursor: default;
+    border-color: transparent;
+}
+
+.date-number {
+    font-weight: 500;
+    font-size: 0.8rem;
+}
+
+.selected-date {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .calendar-cell {
+        min-height: 35px;
+    }
+    
+    .date-number {
+        font-size: 0.7rem;
+    }
+}
+</style>
+
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4 mb-0 text-dark">New Project</h2>
+        <a href="{% url 'supervisor_dashboard' %}" class="btn btn-outline-secondary btn-sm">← Back</a>
+    </div>
+
+    <!-- Form -->
+    <form method="post" id="project-form">
+        {% csrf_token %}
+        
+        <!-- Basic Info -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h6 class="text-dark mb-3">Project Details</h6>
+                
+                <div class="mb-3">
+                    <label for="id_name" class="form-label text-dark">Name</label>
+                    {{ form.name }}
+                </div>
+                
+                <div class="mb-3">
+                    <label for="id_description" class="form-label text-dark">Description</label>
+                    {{ form.description }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Date Selection -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="text-dark mb-0">Select Dates</h6>
+                    <small class="text-muted" id="selected-count">0 selected</small>
+                </div>
+
+                <!-- Calendar Navigation -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="text-dark mb-0" id="current-month-display"></h6>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="previousMonth()">←</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="nextMonth()">→</button>
+                    </div>
+                </div>
+                
+                <!-- Calendar Grid -->
+                <div id="calendar-grid" class="calendar-grid mb-3"></div>
+                <input type="hidden" name="selected_dates" id="selected-dates-input">
+
+                <!-- Selected Dates -->
+                <div id="selected-dates-list" class="mb-3">
+                    <small class="text-muted">No dates selected</small>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-danger btn-sm flex-fill" onclick="clearAllDates()">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-fill" id="submit-btn" disabled>
+                Create Project
+            </button>
+            <a href="{% url 'supervisor_dashboard' %}" class="btn btn-outline-secondary btn-sm">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let selectedDates = new Set();
+    let currentDate = new Date();
+    let currentMonth = currentDate.getMonth();
+    let currentYear = currentDate.getFullYear();
+
+    // Initialize calendar
+    generateCalendar(currentMonth, currentYear);
+    updateSelectedSummary();
+
+    function generateCalendar(month, year) {
+        const calendarGrid = document.getElementById('calendar-grid');
+        const monthDisplay = document.getElementById('current-month-display');
+        
+        // Update month display
+        const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        monthDisplay.textContent = `${monthNames[month]} ${year}`;
+        
+        // Clear previous calendar
+        calendarGrid.innerHTML = '';
+        
+        const firstDay = new Date(year, month, 1);
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        
+        let calendarHTML = '';
+        let dayCount = 0;
+        
+        // Generate 42 cells (6 weeks)
+        for (let week = 0; week < 6; week++) {
+            calendarHTML += '<div class="calendar-row">';
+            for (let day = 0; day < 7; day++) {
+                const currentDay = (week * 7) + day + 1 - firstDay.getDay();
+                
+                if (currentDay > 0 && currentDay <= daysInMonth) {
+                    const date = new Date(year, month, currentDay);
+                    const dateStr = date.toISOString().split('T')[0];
+                    const today = new Date();
+                    const isToday = dateStr === today.toISOString().split('T')[0];
+                    const isSelected = selectedDates.has(dateStr);
+                    const isPast = date < today && !isToday;
+                    
+                    calendarHTML += `
+                        <div class="calendar-cell ${isPast ? 'past-date' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" 
+                             onclick="toggleDate('${dateStr}')">
+                            <div class="date-number">${currentDay}</div>
+                        </div>
+                    `;
+                    dayCount++;
+                } else {
+                    calendarHTML += '<div class="calendar-cell empty"></div>';
+                }
+            }
+            calendarHTML += '</div>';
+            if (dayCount >= daysInMonth) break;
+        }
+        
+        calendarGrid.innerHTML = calendarHTML;
+    }
+
+    window.toggleDate = function(dateStr) {
+        const date = new Date(dateStr);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
+        if (date < today && dateStr !== today.toISOString().split('T')[0]) {
+            return;
+        }
+        
+        if (selectedDates.has(dateStr)) {
+            selectedDates.delete(dateStr);
+        } else {
+            selectedDates.add(dateStr);
+        }
+        
+        updateSelectedSummary();
+        generateCalendar(currentMonth, currentYear);
+    }
+
+    function updateSelectedSummary() {
+        const selectedCount = document.getElementById('selected-count');
+        const selectedDatesInput = document.getElementById('selected-dates-input');
+        const selectedDatesList = document.getElementById('selected-dates-list');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        selectedCount.textContent = `${selectedDates.size} selected`;
+        selectedDatesInput.value = Array.from(selectedDates).join(',');
+        submitBtn.disabled = selectedDates.size === 0;
+        
+        if (selectedDates.size > 0) {
+            const sortedDates = Array.from(selectedDates).sort();
+            selectedDatesList.innerHTML = sortedDates.map(date => `
+                <div class="selected-date d-flex justify-content-between align-items-center">
+                    <span class="text-dark">${new Date(date).toLocaleDateString()}</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger p-1" onclick="removeDate('${date}')">×</button>
+                </div>
+            `).join('');
+        } else {
+            selectedDatesList.innerHTML = '<small class="text-muted">No dates selected</small>';
+        }
+    }
+
+    window.removeDate = function(dateStr) {
+        selectedDates.delete(dateStr);
+        updateSelectedSummary();
+        generateCalendar(currentMonth, currentYear);
+    }
+
+    window.clearAllDates = function() {
+        selectedDates.clear();
+        updateSelectedSummary();
+        generateCalendar(currentMonth, currentYear);
+    }
+
+    window.previousMonth = function() {
+        currentMonth--;
+        if (currentMonth < 0) {
+            currentMonth = 11;
+            currentYear--;
+        }
+        generateCalendar(currentMonth, currentYear);
+    }
+
+    window.nextMonth = function() {
+        currentMonth++;
+        if (currentMonth > 11) {
+            currentMonth = 0;
+            currentYear++;
+        }
+        generateCalendar(currentMonth, currentYear);
+    }
+
+    // Auto-select today
+    // const today = new Date();
+    // const todayStr = today.toISOString().split('T')[0];
+    // selectedDates.add(todayStr);
+    // updateSelectedSummary();
+});
+</script>
+{% endblock %}
